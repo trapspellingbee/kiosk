@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Trap Spelling Bee — Game Showcase</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --teal:  #1ab5b0;
+      --gold:  #d4a017;
+      --red:   #c4303a;
+      --dark:  #080808;
+      --text:  #f5f5f5;
+      --muted: #888;
+      --border:rgba(255,255,255,0.07);
+      --radius:12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--dark);
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      overflow: hidden;
+      touch-action: pan-y;
+      user-select: none;
+      cursor: none;
+    }
+
+    .bg {
+      position: fixed; inset: 0; z-index: 0;
+      background: url('bg.jpg') center/cover no-repeat;
+      filter: brightness(0.38);
+    }
+
+    .screen {
+      position: absolute; inset: 0; z-index: 1;
+      display: flex; flex-direction: column;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .screen.hidden { opacity: 0; pointer-events: none; transform: translateY(20px); }
+
+    /* ═══ HOME ═══ */
+    .home-header {
+      flex-shrink: 0;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 36px 24px 14px;
+    }
+    .home-header img.logo {
+      width: 200px; max-width: 65vw;
+      filter: drop-shadow(0 4px 24px rgba(0,0,0,0.8));
+    }
+    .home-header .tagline {
+      margin-top: 10px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 4px; text-transform: uppercase;
+      color: var(--teal);
+    }
+    .accent-bar {
+      width: 50px; height: 3px; border-radius: 2px;
+      background: linear-gradient(90deg, var(--teal), var(--gold));
+      margin: 10px auto 0;
+    }
+
+    /* MEDIA KIT BANNER */
+    .mk-banner {
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      border-bottom: 1px solid var(--border);
+      -webkit-tap-highlight-color: transparent;
+      margin-bottom: 14px;
+    }
+    .mk-banner:active { opacity: 0.92; }
+    .mk-banner img {
+      width: 100%; display: block;
+    }
+    .mk-banner-label {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 20px 16px 10px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.85));
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 3px; text-transform: uppercase;
+      color: var(--gold);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .mk-banner-label::before {
+      content: ''; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--teal); flex-shrink: 0;
+    }
+
+    .section-header {
+      flex-shrink: 0;
+      padding: 12px 20px 8px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 3px; text-transform: uppercase;
+      color: var(--gold);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-header::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, rgba(212,160,23,0.4), transparent);
+    }
+
+    /* THUMBNAIL GRID */
+    .home-scroll {
+      flex: 1; overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 70px;
+    }
+    .home-scroll::-webkit-scrollbar { display: none; }
+    .thumb-grid {
+      padding: 0 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .thumb-card {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      background: #111;
+      border: 1px solid var(--border);
+      padding-bottom: 100%;
+      height: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .thumb-card:active {
+      transform: scale(0.94);
+      box-shadow: 0 0 24px rgba(26,181,176,0.3);
+    }
+    .thumb-card img {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+    }
+    .thumb-label {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 28px 10px 8px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.88));
+      font-size: 11px; font-weight: 700;
+      line-height: 1.2; color: #fff;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      z-index: 2;
+    }
+    .thumb-label .num {
+      font-size: 9px; font-weight: 600;
+      letter-spacing: 2px; color: var(--teal);
+      display: block; margin-bottom: 2px;
+    }
+    .thumb-card::after {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--teal), var(--gold));
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.2s; z-index: 3;
+    }
+    .thumb-card:active::after { transform: scaleX(1); }
+
+    .fade-bottom {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: 80px;
+      background: linear-gradient(transparent, rgba(4,4,4,0.95));
+      pointer-events: none; z-index: 10;
+    }
+
+    /* ═══ SHARED HEADER STYLES ═══ */
+    .detail-header {
+      flex-shrink: 0;
+      padding: 44px 20px 12px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .back-btn {
+      width: 56px; height: 56px; flex-shrink: 0;
+      background: rgba(12,12,12,0.85);
+      border: 1px solid var(--border); border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; color: var(--text);
+      cursor: pointer; backdrop-filter: blur(8px);
+      transition: background 0.15s, border-color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .back-btn:active { background: var(--teal); border-color: var(--teal); color: #000; }
+    .detail-meta { flex: 1; min-width: 0; }
+    .detail-eye {
+      font-size: 9px; font-weight: 700;
+      letter-spacing: 3px; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 3px;
+    }
+    .detail-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(24px, 5vw, 36px);
+      letter-spacing: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.7);
+    }
+    .mini-logo {
+      height: 32px; object-fit: contain; flex-shrink: 0;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6));
+    }
+
+    /* ═══ GAME DETAIL ═══ */
+    .nav-row {
+      flex-shrink: 0;
+      display: flex; gap: 8px; padding: 0 20px 10px;
+    }
+    .nav-btn {
+      flex: 1; height: 52px;
+      background: rgba(12,12,12,0.85);
+      border: 1px solid var(--border); border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 600; color: var(--muted);
+      cursor: pointer; backdrop-filter: blur(8px);
+      overflow: hidden; white-space: nowrap; padding: 0 10px;
+      transition: all 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .nav-btn span { overflow: hidden; text-overflow: ellipsis; }
+    .nav-btn:active { background: var(--teal); border-color: var(--teal); color: #000; }
+    .nav-btn.disabled { opacity: 0.2; pointer-events: none; }
+
+    .detail-body {
+      flex: 1; overflow-y: auto;
+      display: flex; flex-direction: column;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    .detail-body::-webkit-scrollbar { display: none; }
+
+    /* VIDEO */
+    .video-block { width: 100%; background: #000; flex-shrink: 0; }
+    .video-block video {
+      width: 100%; display: block;
+      aspect-ratio: 16/9; background: #000;
+    }
+
+    .block-label {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 20px;
+      font-size: 9px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--muted); background: rgba(8,8,8,0.9);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .dot-red  { background: var(--red); }
+    .dot-gold { background: var(--gold); }
+    .dot-teal { background: var(--teal); }
+
+    /* INFO PAGES — 2 columns */
+    .info-block { width: 100%; background: var(--dark); flex-shrink: 0; padding-bottom: 10px; }
+    .info-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 3px; width: 100%;
+    }
+    .info-grid img { width: 100%; display: block; object-fit: contain; background: var(--dark); }
+
+    /* IPHONE MOCKUP */
+    .gameplay-block {
+      width: 100%; background: var(--dark); flex-shrink: 0;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 24px 0 40px;
+    }
+    .iphone-wrap {
+      position: relative; width: 532px; height: 1085px;
+      flex-shrink: 0; margin: 20px auto;
+    }
+    .iphone-frame {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none; z-index: 3;
+    }
+    .iphone-screen {
+      position: absolute;
+      top: 36px; left: 27px;
+      width: 479px; height: 1012px;
+      border-radius: 76px; overflow: hidden;
+      background: #000; z-index: 1;
+    }
+    .iphone-screen video {
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
+    }
+    .play-overlay {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 4; cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .play-overlay.hidden { opacity: 0; pointer-events: none; }
+    .play-btn-circle {
+      width: 126px; height: 126px;
+      background: rgba(26,181,176,0.9); border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 56px rgba(26,181,176,0.6);
+      transition: transform 0.15s;
+    }
+    .play-btn-circle:active { transform: scale(0.9); }
+    .play-btn-circle svg { width: 56px; height: 56px; margin-left: 8px; fill: #000; }
+
+    /* ═══ MEDIA KIT VIEWER ═══ */
+    .mk-intro-video {
+      width: 100%;
+      background: #000;
+      flex-shrink: 0;
+    }
+    .mk-intro-video video {
+      width: 100%;
+      display: block;
+      background: #000;
+    }
+    .mk-body {
+      flex: 1; overflow-y: auto;
+      display: flex; flex-direction: column;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .mk-body::-webkit-scrollbar { display: none; }
+    .mk-slides {
+      display: flex; flex-direction: column;
+      flex-shrink: 0;
+    }
+    .mk-slides img { width: 100%; display: block; }
+  </style>
+</head>
+<body>
+<div class="bg"></div>
+
+<!-- ═══ HOME ═══ -->
+<div class="screen" id="home">
+  <div class="home-header">
+    <img class="logo" src="logo.png" alt="Trap Spelling Bee"/>
+    <div class="tagline">Touch a Game to Explore</div>
+    <div class="accent-bar"></div>
+  </div>
+
+  <div class="home-scroll">
+    <!-- MEDIA KIT BANNER -->
+    <div class="mk-banner" id="mkBanner">
+      <img src="mediakit/mk-banner.jpg" alt="TSB About Trap Spelling Bee"/>
+      <div class="mk-banner-label">About Trap Spelling Bee Brand Story</div>
+    </div>
+    <div class="section-header">All 25 Card Games</div>
+    <div class="thumb-grid" id="thumbGrid"></div>
+  </div>
+  <div class="fade-bottom"></div>
+</div>
+
+<!-- ═══ GAME DETAIL ═══ -->
+<div class="screen hidden" id="detail">
+  <div class="detail-header">
+    <div class="back-btn" id="backBtn">&#8592;</div>
+    <div class="detail-meta">
+      <div class="detail-eye">Now Viewing</div>
+      <div class="detail-title" id="detailTitle">Game</div>
+    </div>
+    <img class="mini-logo" src="logo.png" alt="TSB"/>
+  </div>
+  <div class="nav-row">
+    <div class="nav-btn" id="prevBtn"><span>&#8592; Prev</span></div>
+    <div class="nav-btn" id="nextBtn"><span>Next &#8594;</span></div>
+  </div>
+  <div class="detail-body" id="detailBody">
+    <div class="video-block">
+      <video id="gameVideo" controls playsinline preload="auto"></video>
+      <div class="block-label"><span class="dot dot-red"></span>Game Video</div>
+    </div>
+    <div class="info-block">
+      <div class="block-label"><span class="dot dot-gold"></span>Game Info Sheet</div>
+      <div class="info-grid" id="infoGrid"></div>
+    </div>
+    <div class="gameplay-block">
+      <div class="block-label" style="width:100%;"><span class="dot dot-teal"></span>How To Play</div>
+      <div class="iphone-wrap">
+        <div class="iphone-screen">
+          <video id="gameplayVideo" playsinline preload="metadata" loop></video>
+        </div>
+        <svg class="iphone-frame" viewBox="0 0 532 1085" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="1" width="530" height="1083" rx="84" ry="84" fill="none" stroke="#2a2a2a" stroke-width="2"/>
+          <rect x="4" y="4" width="524" height="1077" rx="81" ry="81" fill="none" stroke="#444" stroke-width="1.5"/>
+          <rect x="10" y="10" width="512" height="1065" rx="76" ry="76" fill="none" stroke="#1a1a1a" stroke-width="2"/>
+          <rect x="-2" y="245" width="5" height="77" rx="2" fill="#333"/>
+          <rect x="-2" y="343" width="5" height="119" rx="2" fill="#333"/>
+          <rect x="529" y="287" width="5" height="140" rx="2" fill="#333"/>
+          <rect x="189" y="25" width="154" height="45" rx="22" fill="#111"/>
+          <rect x="189" y="1043" width="154" height="8" rx="4" fill="#333"/>
+        </svg>
+        <div class="play-overlay" id="playOverlay">
+          <div class="play-btn-circle">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ MEDIA KIT VIEWER ═══ -->
+<div class="screen hidden" id="mkViewer">
+  <div class="detail-header">
+    <div class="back-btn" id="mkBackBtn">&#8592;</div>
+    <div class="detail-meta">
+      <div class="detail-eye">Learn More</div>
+      <div class="detail-title">About Trap Spelling Bee</div>
+    </div>
+    <img class="mini-logo" src="logo.png" alt="TSB"/>
+  </div>
+  <div class="mk-body" id="mkBody">
+    <div class="mk-intro-video">
+      <video id="mkIntroVideo" controls playsinline preload="auto"></video>
+    </div>
+    <div class="mk-slides" id="mkSlides">
+    <img src="mediakit/mk01.jpg" alt="Page 1"/>
+    <img src="mediakit/mk02.jpg" alt="Page 2"/>
+    <img src="mediakit/mk03.jpg" alt="Page 3"/>
+    <img src="mediakit/mk04.jpg" alt="Page 4"/>
+    <img src="mediakit/mk05.jpg" alt="Page 5"/>
+    <img src="mediakit/mk06.jpg" alt="Page 6"/>
+    <img src="mediakit/mk07.jpg" alt="Page 7"/>
+    <img src="mediakit/mk08.jpg" alt="Page 8"/>
+    <img src="mediakit/mk09.jpg" alt="Page 9"/>
+    <img src="mediakit/mk10.jpg" alt="Page 10"/>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAMES = [
+  { title:"Trap Spelling Bee Vol 1",  video:"videos/game01.m4v", p1:"pdfs/game01_Page_1.jpg", p2:"pdfs/game01_Page_2.jpg", gameplay:"gameplay/game01.mov", thumb:"thumbs/game01.jpg" },
+  { title:"Trapcronym",             video:"videos/game02.m4v", p1:"pdfs/game02_Page_1.jpg", p2:"pdfs/game02_Page_2.jpg", gameplay:"gameplay/game02.mov", thumb:"thumbs/game02.jpg" },
+  { title:"Sing Along 90s",           video:"videos/game03.m4v", p1:"pdfs/game03_Page_1.jpg", p2:"pdfs/game03_Page_2.jpg", gameplay:"gameplay/game03.mov", thumb:"thumbs/game03.jpg" },
+  { title:"Trap Translations",        video:"videos/game04.m4v", p1:"pdfs/game04_Page_1.jpg", p2:"pdfs/game04_Page_2.jpg", gameplay:"gameplay/game04.mov", thumb:"thumbs/game04.jpg" },
+  { title:"Point Em Out",             video:"videos/game05.m4v", p1:"pdfs/game05_Page_1.jpg", p2:"pdfs/game05_Page_2.jpg", gameplay:"gameplay/game05.mov", thumb:"thumbs/game05.jpg" },
+  { title:"Don't Lie",                video:"videos/game06.m4v", p1:"pdfs/game06_Page_1.jpg", p2:"pdfs/game06_Page_2.jpg", gameplay:"gameplay/game06.mov", thumb:"thumbs/game06.jpg" },
+  { title:"Gimme 40 Dollars",         video:"videos/game07.m4v", p1:"pdfs/game07_Page_1.jpg", p2:"pdfs/game07_Page_2.jpg", gameplay:"gameplay/game07.mov", thumb:"thumbs/game07.jpg" },
+  { title:"Lovers Land",              video:"videos/game08.m4v", p1:"pdfs/game08_Page_1.jpg", p2:"pdfs/game08_Page_2.jpg", gameplay:"gameplay/game08.mov", thumb:"thumbs/game08.jpg" },
+  { title:"Sing Along Soulful Xmas",  video:"videos/game09.m4v", p1:"pdfs/game09_Page_1.jpg", p2:"pdfs/game09_Page_2.jpg", gameplay:"gameplay/game09.mov", thumb:"thumbs/game09.jpg" },
+  { title:"Let's Argue",              video:"videos/game10.m4v", p1:"pdfs/game10_Page_1.jpg", p2:"pdfs/game10_Page_2.jpg", gameplay:"gameplay/game10.mov", thumb:"thumbs/game10.jpg" },
+  { title:"Sing Along Rap",           video:"videos/game11.m4v", p1:"pdfs/game11_Page_1.jpg", p2:"pdfs/game11_Page_2.jpg", gameplay:"gameplay/game11.mov", thumb:"thumbs/game11.jpg" },
+  { title:"This Meme War",            video:"videos/game12.m4v", p1:"pdfs/game12_Page_1.jpg", p2:"pdfs/game12_Page_2.jpg", gameplay:"gameplay/game12.mov", thumb:"thumbs/game12.jpg" },
+  { title:"Pass or Pull",             video:"videos/game13.m4v", p1:"pdfs/game13_Page_1.jpg", p2:"pdfs/game13_Page_2.jpg", gameplay:"gameplay/game13.mov", thumb:"thumbs/game13.jpg" },
+  { title:"The Longest",              video:"videos/game14.m4v", p1:"pdfs/game14_Page_1.jpg", p2:"pdfs/game14_Page_2.jpg", gameplay:"gameplay/game14.mov", thumb:"thumbs/game14.jpg" },
+  { title:"Sing Along Old School",    video:"videos/game15.m4v", p1:"pdfs/game15_Page_1.jpg", p2:"pdfs/game15_Page_2.jpg", gameplay:"gameplay/game15.mov", thumb:"thumbs/game15.jpg" },
+  { title:"Hookah Guess It",          video:"videos/game16.m4v", p1:"pdfs/game16_Page_1.jpg", p2:"pdfs/game16_Page_2.jpg", gameplay:"gameplay/game16.mov", thumb:"thumbs/game16.jpg" },
+  { title:"Trap Spelling Bee Vol 2",  video:"videos/game17.m4v", p1:"pdfs/game17_Page_1.jpg", p2:"pdfs/game17_Page_2.jpg", gameplay:"gameplay/game17.mov", thumb:"thumbs/game17.jpg" },
+  { title:"Trap Spelling Test",       video:"videos/game18.m4v", p1:"pdfs/game18_Page_1.jpg", p2:"pdfs/game18_Page_2.jpg", gameplay:"gameplay/game18.mov", thumb:"thumbs/game18.jpg" },
+  { title:"Trap Texting",             video:"videos/game19.m4v", p1:"pdfs/game19_Page_1.jpg", p2:"pdfs/game19_Page_2.jpg", gameplay:"gameplay/game19.mov", thumb:"thumbs/game19.jpg" },
+  { title:"Spot It I Got It",         video:"videos/game20.m4v", p1:"pdfs/game20_Page_1.jpg", p2:"pdfs/game20_Page_2.jpg", gameplay:"gameplay/game20.mov", thumb:"thumbs/game20.jpg" },
+  { title:"Sing Along Gospel",        video:"videos/game21.m4v", p1:"pdfs/game21_Page_1.jpg", p2:"pdfs/game21_Page_2.jpg", gameplay:"gameplay/game21.mov", thumb:"thumbs/game21.jpg" },
+  { title:"Bussa Move",               video:"videos/game22.m4v", p1:"pdfs/game22_Page_1.jpg", p2:"pdfs/game22_Page_2.jpg", gameplay:"gameplay/game22.mov", thumb:"thumbs/game22.jpg" },
+  { title:"Traphabet",                video:"videos/game23.m4v", p1:"pdfs/game23_Page_1.jpg", p2:"pdfs/game23_Page_2.jpg", gameplay:"gameplay/game23.mov", thumb:"thumbs/game23.jpg" },
+  { title:"Trap Riddlez",             video:"videos/game24.m4v", p1:"pdfs/game24_Page_1.jpg", p2:"pdfs/game24_Page_2.jpg", gameplay:"gameplay/game24.mov", thumb:"thumbs/game24.jpg" },
+  { title:"Nappy Boy Radio",          video:"videos/game25.m4v", p1:"pdfs/game25_Page_1.jpg", p2:"pdfs/game25_Page_2.jpg", gameplay:"gameplay/game25.mov", thumb:"thumbs/game25.jpg" },
+];
+
+// Build home grid
+const grid = document.getElementById('thumbGrid');
+GAMES.forEach((g, i) => {
+  const card = document.createElement('div');
+  card.className = 'thumb-card';
+  card.innerHTML = `
+    <img src="${g.thumb}" alt="${g.title}" loading="lazy"/>
+    <div class="thumb-label">
+      <span class="num">GAME ${String(i+1).padStart(2,'0')}</span>
+      ${g.title}
+    </div>
+  `;
+  card.addEventListener('click', () => openGame(i));
+  grid.appendChild(card);
+});
+
+let cur = 0;
+const homeEl    = document.getElementById('home');
+const detailEl  = document.getElementById('detail');
+const mkViewEl  = document.getElementById('mkViewer');
+const titleEl   = document.getElementById('detailTitle');
+const videoEl   = document.getElementById('gameVideo');
+const gpVidEl   = document.getElementById('gameplayVideo');
+const infoGrid  = document.getElementById('infoGrid');
+const prevBtn   = document.getElementById('prevBtn');
+const nextBtn   = document.getElementById('nextBtn');
+const bodyEl    = document.getElementById('detailBody');
+const playOvEl  = document.getElementById('playOverlay');
+
+function openGame(i) {
+  cur = i;
+  const g = GAMES[i];
+  titleEl.textContent = g.title;
+  videoEl.src = g.video;
+  videoEl.load();
+  videoEl.play().catch(() => {});
+  gpVidEl.src = g.gameplay;
+  gpVidEl.load();
+  playOvEl.classList.remove('hidden');
+  infoGrid.innerHTML = `
+    <img src="${g.p1}" alt="Page 1"/>
+    <img src="${g.p2}" alt="Page 2"/>
+  `;
+  bodyEl.scrollTop = 0;
+  updateNav();
+  homeEl.classList.add('hidden');
+  detailEl.classList.remove('hidden');
+}
+
+function updateNav() {
+  prevBtn.classList.toggle('disabled', cur === 0);
+  nextBtn.classList.toggle('disabled', cur === GAMES.length - 1);
+  prevBtn.querySelector('span').textContent = cur > 0 ? `← ${GAMES[cur-1].title}` : '← Prev';
+  nextBtn.querySelector('span').textContent = cur < GAMES.length-1 ? `${GAMES[cur+1].title} →` : 'Next →';
+}
+
+document.getElementById('backBtn').addEventListener('click', () => {
+  videoEl.pause(); videoEl.src = '';
+  gpVidEl.pause(); gpVidEl.src = '';
+  playOvEl.classList.remove('hidden');
+  infoGrid.innerHTML = '';
+  detailEl.classList.add('hidden');
+  homeEl.classList.remove('hidden');
+});
+
+prevBtn.addEventListener('click', () => { if (cur > 0) openGame(cur - 1); });
+nextBtn.addEventListener('click', () => { if (cur < GAMES.length-1) openGame(cur + 1); });
+
+// Play overlay
+playOvEl.addEventListener('click', () => {
+  gpVidEl.play().catch(() => {});
+  playOvEl.classList.add('hidden');
+});
+
+// About Trap Spelling Bee
+document.getElementById('mkBanner').addEventListener('click', () => {
+  const mkIntro = document.getElementById('mkIntroVideo');
+  mkIntro.src = 'Intro Games.m4v';
+  mkIntro.load();
+  mkIntro.play().catch(() => {});
+  document.getElementById('mkBody').scrollTop = 0;
+  homeEl.classList.add('hidden');
+  mkViewEl.classList.remove('hidden');
+});
+document.getElementById('mkBackBtn').addEventListener('click', () => {
+  const mkIntro = document.getElementById('mkIntroVideo');
+  mkIntro.pause();
+  mkIntro.src = '';
+  mkViewEl.classList.add('hidden');
+  homeEl.classList.remove('hidden');
+});
+</script>
+</body>
+</html>
